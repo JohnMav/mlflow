@@ -33,6 +33,7 @@ import mlflow.store.model_registry.dbmodels.models  # noqa: F401
 import mlflow.store.tracking.dbmodels.models  # noqa: F401
 import mlflow.store.workspace.dbmodels.models  # noqa: F401
 from mlflow.environment_variables import (
+    MLFLOW_BACKEND_STORE_AUTH_MODE,
     MLFLOW_MYSQL_SSL_CA,
     MLFLOW_MYSQL_SSL_CERT,
     MLFLOW_MYSQL_SSL_KEY,
@@ -49,6 +50,7 @@ from mlflow.protos.databricks_pb2 import (
     TEMPORARILY_UNAVAILABLE,
 )
 from mlflow.store.db.base_sql_model import Base
+from mlflow.store.db.db_auth import register_passwordless_auth
 from mlflow.store.db.db_types import SQLITE
 from mlflow.store.tracking.dbmodels.initial_models import Base as InitialBase
 
@@ -406,6 +408,13 @@ def create_sqlalchemy_engine(db_uri):
             kwargs["connect_args"] = connect_args
 
     engine = sqlalchemy.create_engine(db_uri, pool_pre_ping=True, **kwargs)
+
+    # Inject a short-lived cloud IAM auth token as the DB password on each new connection when
+    # passwordless / workload-identity authentication is enabled. Only postgres and mysql support
+    # IAM database authentication.
+    auth_mode = MLFLOW_BACKEND_STORE_AUTH_MODE.get()
+    if auth_mode and (db_uri.startswith("postgresql") or db_uri.startswith("mysql")):
+        register_passwordless_auth(engine, auth_mode)
 
     # Register custom functions for SQLite
     if db_uri.startswith("sqlite"):

@@ -310,6 +310,22 @@ MLFLOW_SQLALCHEMYSTORE_POOLCLASS = _EnvironmentVariable(
     "MLFLOW_SQLALCHEMYSTORE_POOLCLASS", str, None
 )
 
+#: Enables passwordless / workload-identity authentication to the SQLAlchemy backend store.
+#: When set, MLflow injects a short-lived cloud IAM auth token as the database password on each
+#: new connection instead of requiring a static password in the backend store URI. Only applies to
+#: ``postgresql`` and ``mysql`` URIs. Valid values: ``aws-iam`` (AWS RDS IAM), ``gcp-iam``
+#: (GCP Cloud SQL IAM), ``azure`` (Azure Entra ID).
+#: (default: ``None`` — disabled)
+MLFLOW_BACKEND_STORE_AUTH_MODE = _EnvironmentVariable("MLFLOW_BACKEND_STORE_AUTH_MODE", str, None)
+
+#: Optional AWS region override used when generating RDS IAM auth tokens for the backend store
+#: (only used when ``MLFLOW_BACKEND_STORE_AUTH_MODE=aws-iam``). Defaults to the region resolved by
+#: the boto3 session (e.g. from ``AWS_REGION`` / instance metadata).
+#: (default: ``None``)
+MLFLOW_BACKEND_STORE_AUTH_REGION = _EnvironmentVariable(
+    "MLFLOW_BACKEND_STORE_AUTH_REGION", str, None
+)
+
 #: Specifies the ``timeout_seconds`` for MLflow Model dependency inference operations.
 #: (default: ``120``)
 MLFLOW_REQUIREMENTS_INFERENCE_TIMEOUT = _EnvironmentVariable(

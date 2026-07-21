@@ -53,6 +53,47 @@ def test_create_sqlalchemy_engine_no_pool_options(monkeypatch):
         mock_create_engine.assert_called_once_with("mydb://host:port/", pool_pre_ping=True)
 
 
+@pytest.mark.parametrize(
+    "db_uri",
+    ["postgresql://user@host:5432/db", "mysql+pymysql://user@host:3306/db"],
+)
+def test_create_sqlalchemy_engine_registers_passwordless_auth(monkeypatch, db_uri):
+    monkeypatch.setenv("MLFLOW_BACKEND_STORE_AUTH_MODE", "aws-iam")
+    with (
+        mock.patch("sqlalchemy.create_engine", return_value=mock.Mock()) as mock_create_engine,
+        mock.patch("mlflow.store.db.utils.register_passwordless_auth") as mock_register,
+    ):
+        utils.create_sqlalchemy_engine(db_uri)
+        mock_register.assert_called_once_with(mock_create_engine.return_value, "aws-iam")
+
+
+def test_create_sqlalchemy_engine_skips_passwordless_auth_for_sqlite(monkeypatch):
+    monkeypatch.setenv("MLFLOW_BACKEND_STORE_AUTH_MODE", "aws-iam")
+    with mock.patch("mlflow.store.db.utils.register_passwordless_auth") as mock_register:
+        utils.create_sqlalchemy_engine("sqlite://")
+        mock_register.assert_not_called()
+
+
+def test_create_sqlalchemy_engine_skips_passwordless_auth_for_non_db_scheme(monkeypatch):
+    monkeypatch.setenv("MLFLOW_BACKEND_STORE_AUTH_MODE", "aws-iam")
+    with (
+        mock.patch("sqlalchemy.create_engine", return_value=mock.Mock()),
+        mock.patch("mlflow.store.db.utils.register_passwordless_auth") as mock_register,
+    ):
+        utils.create_sqlalchemy_engine("mydb://host:port/")
+        mock_register.assert_not_called()
+
+
+def test_create_sqlalchemy_engine_skips_passwordless_auth_when_disabled(monkeypatch):
+    monkeypatch.delenv("MLFLOW_BACKEND_STORE_AUTH_MODE", raising=False)
+    with (
+        mock.patch("sqlalchemy.create_engine", return_value=mock.Mock()),
+        mock.patch("mlflow.store.db.utils.register_passwordless_auth") as mock_register,
+    ):
+        utils.create_sqlalchemy_engine("postgresql://user@host:5432/db")
+        mock_register.assert_not_called()
+
+
 def test_alembic_escape_logic():
     url = "fakesql://cooluser%40stillusername:apassword@localhost:3306/testingdb"
     config = utils._get_alembic_config(url)

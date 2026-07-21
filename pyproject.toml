@@ -86,6 +86,7 @@ extras = [
   "prometheus-flask-exporter",
 ]
 db = ["PyMySQL", "psycopg2-binary", "pymssql"]
+db-auth = ["boto3", "google-auth", "azure-identity>=1.6.1"]
 databricks = [
   "azure-storage-file-datalake>12",
   "google-cloud-storage>=1.30.0",
